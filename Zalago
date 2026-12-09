@@ -1,10 +1,45 @@
-cat > ~/zalgo.py << 'EOF'
 import random, os, unicodedata, subprocess
 
 FA = True   # True = سوال‌ها فارسی ، False = questions in English
 
 def L(fa, en):
     return fa if FA else en
+
+G = "\033[92m"   # green
+W = "\033[37m"   # light gray
+R = "\033[0m"    # reset
+
+BANNER = """
+                    .;==++%*+=;.
+                  ,=%@@@@@@@@@@%-
+                .=#@@%%%%%%#++**%-
+               .***@%%##%%#*++#*#*=
+               .==-=;:..,,+*%*--+=,
+                           ,-. .;=
+
+
+
+
+                 ::::,
+            .;+*#*=;..                .=;.
+          ,=#%%*-                     -#+;.
+       ,=*%@##===                    +%%%%#-.
+      ;%%%%#%%###=,.. .-.           -%#%%%%%#,
+   .=#%%%%%%%##%@@@%%+-++=++%+::.   +*###++*+*.
+ ,=#@%%%%%%*=:+%#*+*%@%%%#+%%#+#+   ,-#**.--..
+ :%%=,:;,....  ..  =+#%###%%%*--,    ;-;: .,,.
+ ;+;               .;+#%@%**#@#*;    ;. :. .%;
+                  -#%%#*-: :++##*+:.  .;;; --
+                -#@@#=:.    -+;***#+: .,+%:.
+               .=%%=.        :**##**++:,**:
+                 ..         .=@@@%--=-+*+++:.
+            .,            :+##*==+;=#-:=#%@#*;
+                       .;=-=+,    .--+;:++--;.
+                       ,:  ..         +=
+                                       -*,
+"""
+
+DASH = "ـ ـ ـ ـ ـ ـ ـ ــ ـ ـ ــ ـ ـ ــ ـ ـ ــ ـ ـ ــ ـ ـ ـ"
 
 BLOCKS = {
  "1":  ("classic",        [(0x0300, 0x036F)]),
@@ -47,11 +82,19 @@ def chars(k):
                 out.append(ch)
     return out
 
-print("0 = your marks | sample:", "." + "\u20d8\u1abe" * 4)
+# ---- banner ----
+print(W + BANNER.strip("\n") + R)
+print(G + "hi zalago".center(48) + R)
+print()
+
+# ---- block menu (green, between dashed lines) ----
+print(DASH)
+print(G + "0 = your marks | sample: ." + "\u20d8\u1abe" * 4 + R)
 for k in BLOCKS:
     c = chars(k)
     smp = random.sample(c, min(8, len(c)))
-    print(k, "=", BLOCKS[k][0], "(%d)" % len(c), "| sample:", "." + "".join(smp))
+    print(G + k + " = " + BLOCKS[k][0] + " (%d)" % len(c) + " | sample: ." + "".join(smp) + R)
+print(DASH)
 
 sel = [s for s in input(L("\nبلوک‌ها را انتخاب کن (مثلا 0 یا 7 8 9): ", "\nChoose (e.g. 0 or 7 8 9): ")).split()
        if s in BLOCKS or s == "0"]
@@ -127,5 +170,3 @@ if copy != "n":
         print(L("کپی نشد: دستور pkg install termux-api را بزن و اپ Termux:API را نصب کن.", "Copy failed: run  pkg install termux-api  and install the Termux:API app."))
     except Exception as e:
         print(L("کپی نشد:", "Copy failed:"), e)
-EOF
-python ~/zalgo.py
