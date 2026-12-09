@@ -1,0 +1,131 @@
+cat > ~/zalgo.py << 'EOF'
+import random, os, unicodedata, subprocess
+
+FA = True   # True = سوال‌ها فارسی ، False = questions in English
+
+def L(fa, en):
+    return fa if FA else en
+
+BLOCKS = {
+ "1":  ("classic",        [(0x0300, 0x036F)]),
+ "2":  ("supplement",     [(0x1DC0, 0x1DFF)]),
+ "3":  ("half",           [(0xFE20, 0xFE2F)]),
+ "4":  ("cyrillic",       [(0x0483, 0x0487)]),
+ "5":  ("arabic-short",   [(0x064B, 0x065F)]),
+ "6":  ("thai-low",       [(0x0E31, 0x0E3A)]),
+ "7":  ("symbols",        [(0x20D0, 0x20F0)]),
+ "8":  ("extended",       [(0x1AB0, 0x1ACE)]),
+ "9":  ("hebrew",         [(0x0591, 0x05C7)]),
+ "10": ("arabic-full",    [(0x0610, 0x061A), (0x064B, 0x065F), (0x0670, 0x0670),
+                           (0x06D6, 0x06DC), (0x06DF, 0x06E4), (0x06E7, 0x06E8),
+                           (0x06EA, 0x06ED)]),
+ "11": ("syriac",         [(0x0730, 0x074A)]),
+ "12": ("vedic",          [(0x1CD0, 0x1CF9)]),
+ "13": ("devanagari",     [(0xA8E0, 0xA8F1), (0x0951, 0x0957)]),
+ "14": ("thai-top",       [(0x0E31, 0x0E31), (0x0E34, 0x0E3A), (0x0E47, 0x0E4E)]),
+ "15": ("cyrillic-ext",   [(0xA66F, 0xA672), (0xA674, 0xA67D), (0xA69E, 0xA69F)]),
+ "16": ("cjk-kana",       [(0x302A, 0x302D), (0x3099, 0x309A)]),
+ "17": ("music",          [(0x1D165, 0x1D169), (0x1D16D, 0x1D172), (0x1D17B, 0x1D182),
+                           (0x1D185, 0x1D18B), (0x1D1AA, 0x1D1AD)]),
+ "18": ("tibetan",        [(0x0F18, 0x0F19), (0x0F35, 0x0F39), (0x0F71, 0x0F84),
+                           (0x0F86, 0x0F87), (0x0F8D, 0x0FBC)]),
+ "19": ("tai-tham",       [(0x1A58, 0x1A7F)]),
+ "20": ("ALL-compact",    [(0x0300, 0xFFFF)]),
+}
+HEAVY = {str(i) for i in range(9, 21)}
+
+def chars(k):
+    out = []
+    for a, b in BLOCKS[k][1]:
+        for c in range(a, b + 1):
+            ch = chr(c)
+            if c == 0x1ABE:
+                out.append(ch)
+            elif unicodedata.category(ch) == "Mn":
+                if k in HEAVY and unicodedata.combining(ch) == 0:
+                    continue
+                out.append(ch)
+    return out
+
+print("0 = your marks | sample:", "." + "\u20d8\u1abe" * 4)
+for k in BLOCKS:
+    c = chars(k)
+    smp = random.sample(c, min(8, len(c)))
+    print(k, "=", BLOCKS[k][0], "(%d)" % len(c), "| sample:", "." + "".join(smp))
+
+sel = [s for s in input(L("\nبلوک‌ها را انتخاب کن (مثلا 0 یا 7 8 9): ", "\nChoose (e.g. 0 or 7 8 9): ")).split()
+       if s in BLOCKS or s == "0"]
+if not sel:
+    sel = ["0"]
+
+print(L("\nسبک:", "\nStyle:"))
+print(L("1 = نقطه‌دار (سبک و امن)", "1 = dots (light, safe)"))
+print(L("2 = یک ردیف بلند پشت‌سرهم (سنگین)", "2 = one long row of marks (heavy)"))
+print(L("3 = متن خودت با علامت زیاد روی هر حرف", "3 = your text, many mixed marks on every letter"))
+style = input(L("سبک (1، 2 یا 3): ", "Style (1, 2 or 3): ")).strip() or "1"
+
+def pick(n):
+    if sel == ["0"]:
+        return ("\u20d8\u1abe" * n)[:n]
+    pools = []
+    for s in sel:
+        pools.append(["\u20d8", "\u1abe"] if s == "0" else chars(s))
+    res = []
+    i = 0
+    while len(res) < n:
+        s = sel[i % len(sel)]
+        pool = pools[i % len(pools)]
+        take = 2 if s in HEAVY else 1
+        for _ in range(take):
+            res.append(random.choice(pool))
+        i += 1
+    return "".join(res[:n])
+
+if style == "3":
+    text = input(L("متن (حروف انگلیسی بهتر است): ", "Text (English letters work best): "))
+    h = int(input(L("تعداد علامت روی هر حرف، 2 تا 4000 (مثلا 15): ", "Marks per letter 2-4000 (e.g. 15): ")) or 15)
+    h = max(2, min(4000, h))
+    out = "".join(ch + (pick(h) if ch != " " else "") for ch in text)
+elif style == "2":
+    n = int(input(L("تعداد علامت (مثلا 300): ", "How many marks (e.g. 300): ")) or 300)
+    n = max(2, min(4000, n))
+    out = pick(n)
+else:
+    h = int(input(L("سنگینی، 2 تا 4000 (علامت روی هر نقطه): ", "Heaviness 2-4000 (marks per dot): ")) or 6)
+    h = max(2, min(4000, h))
+    dots = int(input(L("تعداد نقطه (مثلا 10): ", "How many dots (e.g. 10): ")) or 10)
+    dots = max(1, min(4000, dots))
+    out = "".join("." + pick(h) for _ in range(dots))
+
+copy = input(L("در کلیپ‌بورد کپی شود؟ (y یا n، پیش‌فرض y): ", "Copy to clipboard? (y/n, default y): ")).strip().lower()
+
+print()
+print(out)
+
+units = len(out.encode("utf-16-le")) // 2
+print(L("\nطول:", "\nLength:"), units, L("(بالای 4096 در تلگرام/ایتا چند پیام می‌شود)", "(Telegram/Eitaa splits above 4096)"))
+if units > 4096:
+    print(L("هشدار: خیلی بلند است و به این تعداد پیام شکسته می‌شود:", "WARNING: too long, it will be split into"), -(-units // 4096))
+
+folder = os.path.expanduser("~/storage/downloads")
+if not os.path.isdir(folder):
+    folder = "."
+path = os.path.join(folder, "zalgo_output.txt")
+with open(path, "a", encoding="utf-8") as f:
+    f.write(out + "\n")
+with open(path, encoding="utf-8") as f:
+    count = sum(1 for _ in f)
+print(L("ذخیره شد در:", "Saved to:"), path)
+print(L("تعداد کل خط‌های فایل:", "Total lines in file:"), count)
+
+if copy != "n":
+    try:
+        subprocess.run(["termux-clipboard-set"], input=out.encode("utf-8"),
+                       check=True, timeout=15)
+        print(L("در کلیپ‌بورد کپی شد. با Paste خود سیستم پیست کن.", "Copied to clipboard. Paste with the system Paste."))
+    except FileNotFoundError:
+        print(L("کپی نشد: دستور pkg install termux-api را بزن و اپ Termux:API را نصب کن.", "Copy failed: run  pkg install termux-api  and install the Termux:API app."))
+    except Exception as e:
+        print(L("کپی نشد:", "Copy failed:"), e)
+EOF
+python ~/zalgo.py
